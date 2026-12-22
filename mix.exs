@@ -15,7 +15,7 @@ defmodule ConfigHelpers.MixProject do
         name: "ConfigHelpers",
         main: "readme",
         source_url: "https://github.com/box-id/config_helpers",
-        extras: ["README.md"]
+        extras: ["README.md", "CHANGELOG.md"]
       ]
     ]
   end
@@ -33,7 +33,7 @@ defmodule ConfigHelpers.MixProject do
 
   defp package do
     [
-      files: ~w(lib .formatter.exs mix.exs README.md),
+      files: ~w(lib .formatter.exs mix.exs README.md CHANGELOG.md),
       licenses: ["Apache-2.0"],
       links: %{"GitHub" => "https://github.com/box-id/config_helpers"}
     ]
