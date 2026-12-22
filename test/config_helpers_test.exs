@@ -118,6 +118,55 @@ defmodule ConfigHelperTests do
     end
   end
 
+  describe "get_env with as: pos_integer / non_neg_integer" do
+    test "casts values within bounds" do
+      System.put_env("FOO_TEST", "1")
+      assert 1 == get_env("FOO_TEST", as: :pos_integer)
+
+      System.put_env("FOO_TEST", "0")
+      assert 0 == get_env("FOO_TEST", as: :non_neg_integer)
+    end
+
+    test "raises for values out of bounds, naming the variable" do
+      System.put_env("FOO_TEST", "0")
+      assert_raise ArgumentError, ~r/"FOO_TEST"/, fn -> get_env("FOO_TEST", as: :pos_integer) end
+
+      System.put_env("FOO_TEST", "-1")
+      assert_raise ArgumentError, ~r/"FOO_TEST"/, fn -> get_env("FOO_TEST", as: :pos_integer) end
+
+      assert_raise ArgumentError, ~r/"FOO_TEST"/, fn ->
+        get_env("FOO_TEST", as: :non_neg_integer)
+      end
+    end
+
+    test "raises for non-integer values" do
+      for value <- ["foo", "1.5"], type <- [:pos_integer, :non_neg_integer] do
+        System.put_env("FOO_TEST", value)
+        assert_raise ArgumentError, ~r/"FOO_TEST"/, fn -> get_env("FOO_TEST", as: type) end
+      end
+    end
+
+    test "casts and validates default values" do
+      assert 42 == get_env("FOO_TEST", "42", as: :pos_integer)
+      assert 0 == get_env("FOO_TEST", 0, as: :non_neg_integer)
+      assert_raise ArgumentError, fn -> get_env("FOO_TEST", 0, as: :pos_integer) end
+    end
+  end
+
+  describe "get_env with nil default" do
+    test "returns nil regardless of the type" do
+      for type <- [:integer, :pos_integer, :non_neg_integer, :boolean] do
+        assert nil == get_env("FOO_TEST", nil, as: type)
+        assert nil == get_env("FOO_TEST", default: nil, as: type)
+      end
+    end
+
+    test "still casts the value if the variable is set" do
+      System.put_env("FOO_TEST", "42")
+      assert 42 == get_env("FOO_TEST", default: nil, as: :integer)
+    end
+  end
+
   describe "get_env with as: boolean" do
     test "supports casting env value to boolean" do
       System.put_env("FOO_TEST", "")
@@ -167,6 +216,18 @@ defmodule ConfigHelperTests do
       System.put_env("DISABLED_FOO_TEST", "true")
       System.put_env("FOO_TEST", "bar")
       assert nil == get_env("FOO_TEST")
+    end
+
+    test "returns nil if env var is disabled and a cast is configured or inferred" do
+      System.put_env("DISABLED_FOO_TEST", "true")
+      System.put_env("FOO_TEST", "bar")
+
+      for type <- [:integer, :pos_integer, :non_neg_integer, :boolean] do
+        assert nil == get_env("FOO_TEST", as: type)
+      end
+
+      assert nil == get_env("FOO_TEST", 42)
+      assert nil == get_env("FOO_TEST", true)
     end
 
     test "returns env var if the disabled flag is falsy" do
