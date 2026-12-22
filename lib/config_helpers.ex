@@ -31,10 +31,13 @@ defmodule ConfigHelpers do
 
   The following options can be added to the defaults list:
 
-  * `as:` Typecast values to `:integer` or `:boolean`
+  * `as:` Typecast values to `:integer`, `:pos_integer`, `:non_neg_integer` or `:boolean`
     * For `:boolean`, the following values are considered truthy: `#{inspect(@accepted_true_values)}`
     * For `:integer`, passing a value that fails conversion using `String.to_integer/1` causes `ArgumentError` to be
       raised.
+    * `:pos_integer` (1 or greater) and `:non_neg_integer` (0 or greater) work like `:integer`, but also raise
+      `ArgumentError` for smaller values. This applies to defaults, too.
+    * `nil`, either given as default or because the variable is disabled, is never cast and returned as is.
   * `allow_empty:` Whether to accept empty strings as being set. By default, empty strings don't count as being set.
   """
   def get_env(key, defaults \\ [])
@@ -90,10 +93,19 @@ defmodule ConfigHelpers do
   defp maybe_fetch_non_prod(_defaults, :prod), do: :error
   defp maybe_fetch_non_prod(defaults, _env), do: Keyword.fetch(defaults, :non_prod)
 
+  # `nil` means "not configured": It's either an explicit default or the variable has been disabled.
+  defp maybe_cast(nil, _options, _key), do: nil
+
   defp maybe_cast(value, options, key) do
     case Keyword.fetch(options, :as) do
       {:ok, :integer} ->
         cast_to_integer(value, key)
+
+      {:ok, :pos_integer} ->
+        value |> cast_to_integer(key) |> validate_min(1, key)
+
+      {:ok, :non_neg_integer} ->
+        value |> cast_to_integer(key) |> validate_min(0, key)
 
       {:ok, :boolean} ->
         cast_to_boolean(value)
@@ -133,6 +145,13 @@ defmodule ConfigHelpers do
                   "unable to convert #{inspect(value)} to integer for env variable #{inspect(key)}"
               },
               __STACKTRACE__
+  end
+
+  defp validate_min(value, min, _key) when value >= min, do: value
+
+  defp validate_min(value, min, key) do
+    raise ArgumentError,
+          "expected an integer greater than or equal to #{min} for env variable #{inspect(key)}, got: #{value}"
   end
 
   defp cast_to_boolean(value) when is_boolean(value), do: value

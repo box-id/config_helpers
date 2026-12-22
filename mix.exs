@@ -4,7 +4,7 @@ defmodule ConfigHelpers.MixProject do
   def project do
     [
       app: :config_helpers,
-      version: "1.1.0",
+      version: "1.2.0",
       elixir: "~> 1.13",
       deps: deps(),
       # There is no build-time configuration, so share the build results between environments.
@@ -15,7 +15,7 @@ defmodule ConfigHelpers.MixProject do
         name: "ConfigHelpers",
         main: "readme",
         source_url: "https://github.com/box-id/config_helpers",
-        extras: ["README.md"]
+        extras: ["README.md", "CHANGELOG.md"]
       ]
     ]
   end
@@ -33,7 +33,7 @@ defmodule ConfigHelpers.MixProject do
 
   defp package do
     [
-      files: ~w(lib .formatter.exs mix.exs README.md),
+      files: ~w(lib .formatter.exs mix.exs README.md CHANGELOG.md),
       licenses: ["Apache-2.0"],
       links: %{"GitHub" => "https://github.com/box-id/config_helpers"}
     ]

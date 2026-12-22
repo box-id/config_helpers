@@ -65,6 +65,10 @@ config :my_app, MQTT,
   port: get_env("MQTT_PORT", "1883", as: :integer),
   # If the first given default value is an integer or a boolean, values will automatically be cast to that type.
   timeout: get_env("MQTT_TIMEOUT", 30),
+  # `:pos_integer` and `:non_neg_integer` additionally reject values below 1 or 0, respectively.
+  pool_size: get_env("MQTT_POOL_SIZE", 10, as: :pos_integer),
+  # `nil` is never cast, so it can be used as default for optional values.
+  max_retries: get_env("MQTT_MAX_RETRIES", nil, as: :non_neg_integer),
   # Accepts values such as "true", "TRUE", "1"
   auto_reconnect: get_env("MQTT_RECONNECT", false)
 ```
@@ -93,7 +97,7 @@ The package can be installed by adding `config_helpers` to your list of dependen
 ```elixir
 def deps do
   [
-    {:config_helpers, "~> 1.1.0"}
+    {:config_helpers, "~> 1.2"}
   ]
 end
 ```
